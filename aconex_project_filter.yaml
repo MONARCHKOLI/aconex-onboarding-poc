@@ -1,0 +1,15 @@
+SourceSystemId: aconex
+MetadataType: config#aconex#project_filter
+aws_region: ${region}
+is_active: "y"
+project_ids:
+  asia1_instance:
+  - "805331116"
+  - "805331328"
+  mea_instance:
+  - "1744834631"
+  - "1744834899"
+  - "1999000111"
+  uk_instance:
+  - "268447007"
+  - "268458985"
