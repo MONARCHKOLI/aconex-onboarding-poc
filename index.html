@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Aconex Onboarding POC</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 40px auto; padding: 0 16px; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+    label { display: block; margin-top: 10px; font-weight: 600; }
+    input, select, button { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
+    button { cursor: pointer; margin-top: 14px; background: #0f62fe; color: #fff; border: none; border-radius: 4px; font-weight: 600; }
+    button.approve { background: #198038; }
+    button.decline { background: #da1e28; }
+    pre { background: #f4f4f4; padding: 12px; border-radius: 4px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h2>Aconex Self-Service Onboarding (Local POC)</h2>
+  <div class="card">
+    <label>Instance</label>
+    <select id="instance_id">
+      <option value="mea_instance">mea_instance</option>
+      <option value="uk_instance">uk_instance</option>
+      <option value="asia1_instance">asia1_instance</option>
+    </select>
+
+    <label>Project ID (try 1999000111, 1999000222, or 1744834631 for duplicate test)</label>
+    <input id="project_id" value="1999000111" />
+
+    <label>Environment</label>
+    <select id="environment">
+      <option value="dev">dev (Lower Env)</option>
+      <option value="prd">prd (Upper Env - CAB Gate)</option>
+    </select>
+
+    <button onclick="submitForm()">Submit Onboarding Request</button>
+  </div>
+
+  <div class="card">
+    <strong>Simulate Service Owner / CAB Action:</strong>
+    <button class="approve" onclick="approvePR()">Approve &amp; Merge PR (Update YAML + Trigger Airflow)</button>
+    <button class="decline" onclick="declinePR()">Decline PR (Release Lock)</button>
+    <button onclick="checkStatus()" style="background:#393939">Refresh Live Status</button>
+  </div>
+
+  <pre id="output">Ready. Submit a request to begin.</pre>
+
+  <script>
+    const out = (data) => document.getElementById("output").textContent = JSON.stringify(data, null, 2);
+    const pid = () => document.getElementById("project_id").value.trim();
+
+    async function submitForm() {
+      const res = await fetch("/api/onboard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project_id: pid(),
+          instance_id: document.getElementById("instance_id").value,
+          environment: document.getElementById("environment").value,
+        }),
+      });
+      out({ http: res.status, body: await res.json() });
+    }
+
+    async function approvePR() {
+      const res = await fetch(`/api/simulate-approve/${pid()}`, { method: "POST" });
+      out({ http: res.status, body: await res.json() });
+    }
+
+    async function declinePR() {
+      const res = await fetch(`/api/simulate-decline/${pid()}`, { method: "POST" });
+      out({ http: res.status, body: await res.json() });
+    }
+
+    async function checkStatus() {
+      const res = await fetch(`/api/status/${pid()}`);
+      out({ http: res.status, body: await res.json() });
+    }
+  </script>
+</body>
+</html>

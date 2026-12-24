@@ -1,0 +1,28 @@
+name: Aconex Onboarding PR Sync
+
+on:
+  pull_request:
+    types: [closed]
+    paths:
+      - "aconex_project_filter.yaml"
+
+jobs:
+  handle_pr_close:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check merge status
+        run: |
+          if [ "${{ github.event.pull_request.merged }}" = "true" ]; then
+            echo "PR #${{ github.event.pull_request.number }} merged — ready to sync Metadata DynamoDB & trigger Airflow."
+          else
+            echo "PR #${{ github.event.pull_request.number }} declined — ready to set DynamoDB status to DECLINED."
+          fi
+
+  deploy_prd_gate:
+    if: github.event.pull_request.merged == true && contains(github.event.pull_request.title, 'prd')
+    needs: handle_pr_close
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Production CAB Approved
+        run: echo "Approved by CAB reviewer — deploying to PRD DynamoDB metadata table."
